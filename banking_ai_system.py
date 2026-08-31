@@ -1,11 +1,3 @@
-"""
-╔══════════════════════════════════════════════════════════════╗
-║   AI-POWERED BANKING SUPPORT & FRAUD INTELLIGENCE SYSTEM    ║
-║   Skills: Python · ML · NLP · RAG · FAISS-style Search     ║
-║   Domain : Banking & Finance                                 ║
-╚══════════════════════════════════════════════════════════════╝
-"""
-
 import pandas as pd
 import numpy as np
 import re, os, warnings, textwrap
@@ -23,9 +15,7 @@ warnings.filterwarnings("ignore")
 
 OUTPUT = os.path.dirname(os.path.abspath(__file__))
 
-# ─────────────────────────────────────────────────────────────
-# COLOUR HELPERS (terminal + charts)
-# ─────────────────────────────────────────────────────────────
+# ansi colors for the terminal output below
 G  = "\033[92m";  R = "\033[91m";  Y = "\033[93m"
 B  = "\033[94m";  C = "\033[96m";  W = "\033[0m";  M = "\033[95m"
 
@@ -40,16 +30,12 @@ def ok(msg):  print(f"  {G}✅ {msg}{W}")
 def warn(msg): print(f"  {Y}⚠️  {msg}{W}")
 def info(msg): print(f"  {C}ℹ  {msg}{W}")
 
-# ═══════════════════════════════════════════════════════════════
 banner("AI-POWERED BANKING SUPPORT & FRAUD INTELLIGENCE SYSTEM")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 1 — NLP: Text Preprocessing Pipeline
-# ═══════════════════════════════════════════════════════════════
 section(1, "NLP Text Preprocessing Pipeline")
 
 def clean_text(text):
-    """Lowercase → remove special chars → strip extra spaces."""
+    # lowercase, strip punctuation, collapse whitespace
     text = str(text).lower()
     text = re.sub(r"[^a-z0-9\s]", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
@@ -82,9 +68,6 @@ for _, row in df.head(3).iterrows():
 
 ok("NLP Preprocessing complete")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 2 — TF-IDF Vectorization (NLP Feature Extraction)
-# ═══════════════════════════════════════════════════════════════
 section(2, "TF-IDF Vectorization — NLP Feature Extraction")
 
 vectorizer = TfidfVectorizer(max_features=500, ngram_range=(1, 2),
@@ -113,12 +96,9 @@ print("  " + " | ".join([f"{w}({s:.2f})" for w,s in top_keywords(support_queries
 
 ok("TF-IDF vectorization complete")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 3 — RAG: Retrieval-Augmented Generation (FAISS-style)
-# ═══════════════════════════════════════════════════════════════
 section(3, "RAG — Retrieval-Augmented Generation (Cosine Similarity Search)")
 
-# Knowledge Base — Bank FAQ answers
+# canned FAQ answers, keyed by rough topic
 KNOWLEDGE_BASE = {
     "account balance":
         "Your account balance updates within 2 hours of any transaction. "
@@ -154,13 +134,11 @@ KNOWLEDGE_BASE = {
         "If not credited within 2 hours, check UTR number and contact beneficiary bank.",
 }
 
-# RAG Retrieval function using TF-IDF + Cosine Similarity
 kb_keys    = list(KNOWLEDGE_BASE.keys())
 kb_vect    = TfidfVectorizer(stop_words="english")
 kb_matrix  = kb_vect.fit_transform(kb_keys)
 
 def retrieve_answer(user_query, top_k=1):
-    """RAG: retrieve most relevant KB article for a query."""
     q_vec  = kb_vect.transform([clean_text(user_query)])
     scores = cosine_similarity(q_vec, kb_matrix).flatten()
     idx    = scores.argsort()[-top_k:][::-1]
@@ -191,18 +169,13 @@ for q in rag_demos:
 
 ok("RAG Retrieval System ready")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 4 — Fraud Detection ML Model
-# ═══════════════════════════════════════════════════════════════
 section(4, "Fraud Detection — ML Classification")
 
-# Feature engineering
 le_loc  = LabelEncoder()
 le_type = LabelEncoder()
 df["location_enc"] = le_loc.fit_transform(df["location"])
 df["txn_type_enc"] = le_type.fit_transform(df["transaction_type"])
 
-# Fraud-risk features
 df["is_night"]         = df["hour"].apply(lambda h: 1 if h < 6 or h > 22 else 0)
 df["high_amount"]      = df["amount"].apply(lambda a: 1 if a > 50000 else 0)
 df["is_international"] = df["location"].apply(
@@ -262,12 +235,9 @@ if hasattr(best_model, "feature_importances_"):
 
 ok(f"Best Fraud Detection Model: {best_name}")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 5 — Customer Query Classifier (NLP → Category)
-# ═══════════════════════════════════════════════════════════════
 section(5, "Customer Query Intent Classifier (NLP)")
 
-# Multi-class: classify query into detailed intent
+# regex per intent, first match wins
 INTENT_MAP = {
     "balance|account.*not.*update|statement": "Account Inquiry",
     "loan|home loan|personal loan|document": "Loan Services",
@@ -290,11 +260,10 @@ def classify_intent(query):
 
 df["intent"] = df["query"].apply(classify_intent)
 
-# Train NLP intent classifier with TF-IDF features
 X_nlp = tfidf_matrix
 y_nlp = df["intent"]
 
-# Only train if enough classes have >1 sample
+# skip classes that only show up once, train_test_split chokes on those
 intent_counts = y_nlp.value_counts()
 valid_intents = intent_counts[intent_counts >= 2].index
 df_nlp = df[df["intent"].isin(valid_intents)]
@@ -318,23 +287,14 @@ for intent, cnt in df["intent"].value_counts().items():
     bar = "█" * cnt
     print(f"    {intent:<22} {bar} ({cnt})")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 6 — Live Chatbot Demo (RAG + Fraud Detection)
-# ═══════════════════════════════════════════════════════════════
 section(6, "Live Chatbot Demo — RAG + Fraud Intelligence")
 
 def banking_chatbot(query, amount=0, location="Delhi", hour=10):
-    """
-    Full pipeline:
-    1. NLP clean query
-    2. Classify intent
-    3. Detect fraud risk
-    4. RAG retrieve answer
-    """
+    """Clean query -> intent -> fraud score -> RAG answer, bundled into one dict."""
     cleaned = clean_text(query)
     intent  = classify_intent(query)
 
-    # Fraud risk scoring
+    # same fraud features as training, computed inline
     loc_enc  = le_loc.transform([location])[0] if location in le_loc.classes_ else 0
     type_enc = 0
     is_night = 1 if hour < 6 or hour > 22 else 0
@@ -381,9 +341,6 @@ for q, amt, loc, hr in DEMO_QUERIES:
     wrapped = textwrap.fill(res['answer'], width=54, subsequent_indent="               ")
     print(f"  Response   : {wrapped}")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 7 — Visualizations Dashboard
-# ═══════════════════════════════════════════════════════════════
 section(7, "Generating Dashboard Charts")
 
 fig = plt.figure(figsize=(16, 12))
@@ -488,9 +445,6 @@ plt.savefig(chart_path, dpi=150, bbox_inches="tight")
 plt.close()
 ok("Dashboard saved → banking_dashboard.png")
 
-# ═══════════════════════════════════════════════════════════════
-# MODULE 8 — Save Outputs
-# ═══════════════════════════════════════════════════════════════
 section(8, "Saving Output Files")
 
 df_out = df[["transaction_id","customer_id","query","intent",
