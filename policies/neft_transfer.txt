@@ -1,0 +1,13 @@
+Topic: NEFT/RTGS Transfer Not Credited
+
+NEFT transfers are processed in half-hourly batches, 24x7, and normally
+credit within 2 hours. RTGS is real-time and should reflect within 30
+minutes. If a transfer hasn't credited after these windows, check first:
+1. The beneficiary account number and IFSC code were entered correctly.
+2. The beneficiary bank isn't undergoing scheduled maintenance.
+
+If the details were correct and the delay persists beyond 24 hours, note
+the UTR (Unique Transaction Reference) number and raise it with support -
+under RBI guidelines, if the delay is confirmed as being on the remitting
+bank's side, compensation at the prevailing repo rate is payable for the
+period of delay.

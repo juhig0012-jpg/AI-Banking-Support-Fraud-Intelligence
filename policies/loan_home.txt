@@ -1,0 +1,16 @@
+Topic: Home Loan Application
+
+To apply for a home loan, you can either visit any branch in person or apply
+online through NetBanking under Loans -> Home Loan -> New Application.
+
+Documents required:
+- Government-issued ID proof (Aadhaar, PAN, or passport)
+- Income proof (last 3 months' salary slips or 2 years of IT returns for
+  self-employed applicants)
+- Property documents (sale agreement, title deed, or allotment letter)
+- Address proof
+
+Processing typically takes 7-10 working days from the date all documents are
+submitted. A loan officer will contact you within 48 hours of application to
+confirm document completeness and schedule a property valuation visit if
+required.

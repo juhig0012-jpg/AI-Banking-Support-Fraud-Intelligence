@@ -1,0 +1,18 @@
+# secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments
+venv/
+.venv/
+
+# Generated model/index artifacts - regenerate locally with the src/ scripts
+models/*.pkl
+models/*.npy
+models/*.bin
+
+# Generated database
+db/*.db

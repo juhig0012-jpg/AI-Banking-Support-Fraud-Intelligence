@@ -1,0 +1,11 @@
+Topic: Account Balance Updates
+
+Your account balance updates within 2 hours of any transaction under normal
+circumstances. For an instant balance check, use the UPI app's "Check Balance"
+feature or visit any ATM and select the balance inquiry option - both reflect
+the balance in real time.
+
+If your balance still hasn't updated after 24 hours, this usually means the
+transaction is stuck in a pending state at the merchant or network level.
+Contact customer support with the transaction reference number so we can
+trace it directly with the payment network.

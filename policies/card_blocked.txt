@@ -1,0 +1,13 @@
+Topic: Debit/Credit Card Blocked or Unblock Request
+
+A card is automatically blocked after 3 consecutive failed PIN attempts, as a
+security measure. It can also be blocked manually by the cardholder through
+the app in case of loss or theft.
+
+To unblock a card that was auto-blocked for failed PIN attempts:
+NetBanking -> Cards -> Manage Cards -> Unblock, then set a new PIN at any
+ATM. Alternatively, call the 24x7 card helpline for immediate unblocking
+after identity verification.
+
+A card that was manually blocked because it was lost or stolen cannot be
+unblocked - a replacement card must be requested instead.

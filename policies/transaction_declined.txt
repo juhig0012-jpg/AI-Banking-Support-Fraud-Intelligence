@@ -1,0 +1,14 @@
+Topic: Card Transaction Declined
+
+If your card transaction was declined, check the following in order:
+1. Sufficient balance - confirm your available balance covers the amount
+   plus any applicable fees.
+2. Card status - the card must not be blocked or expired.
+3. Daily transaction limit - each card has a daily spend limit that resets
+   at midnight; a decline can mean you've hit it.
+4. Merchant acceptance - some merchants don't accept certain card networks
+   or card types (e.g. corporate cards).
+
+If all four check out and the card is still declining, call the 24x7
+helpline for immediate assistance - a temporary system-side hold on the
+card may need to be cleared manually.

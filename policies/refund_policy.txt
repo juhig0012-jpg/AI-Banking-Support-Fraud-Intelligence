@@ -1,0 +1,20 @@
+Topic: Refund Policy for Failed/Disputed Merchant Transactions
+
+For a payment made to a merchant that was never delivered or was
+cancelled, the refund timeline depends on the payment method:
+- Card payments: 5-7 working days after the merchant processes the refund
+  on their end
+- UPI: 3-5 working days
+- NetBanking: 5-7 working days
+
+If a refund hasn't appeared within these windows, the first step is
+confirming with the merchant that they actually processed the refund on
+their side - most delays at this stage are the merchant, not the bank.
+Once a merchant confirms a refund was initiated, if it still doesn't
+reflect within 3 additional working days, raise a "refund not received"
+complaint with the transaction ID and merchant's refund reference number,
+and it will be traced directly with the payment network.
+
+Chargeback disputes (where the merchant disputes or ignores a refund
+request) are handled separately and can take up to 45 days depending on
+the card network's dispute resolution timeline.

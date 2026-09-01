@@ -1,0 +1,16 @@
+Topic: Unauthorized Transaction / Suspected Fraud
+
+If you see a transaction you didn't make, act immediately:
+1. Block the card yourself through the app (Cards -> Block Card) or call
+   the 24x7 fraud helpline - this stops any further unauthorized use right
+   away.
+2. Note the transaction ID, amount, time, and merchant/location shown.
+3. Raise a dispute within 3 working days of noticing the transaction for
+   the fastest resolution under the bank's zero-liability policy for
+   promptly reported fraud.
+
+Once a dispute is raised, provisional credit is issued within 10 working
+days while the investigation is ongoing, provided the transaction is
+confirmed as unauthorized and reported within the window above. Transactions
+reported after 7 days may still be investigated but provisional credit
+timelines can be longer and liability rules differ.

@@ -1,26 +1,161 @@
-# 🏦 AI-Powered Banking Support & Fraud Intelligence System
+# AI-Powered Banking Support & Fraud Intelligence System
 
-## Project Overview
-An end-to-end AI system combining NLP, RAG, and Machine Learning
-to handle customer banking queries and detect fraudulent transactions.
+NLP intent classification + sentiment detection, a real RAG pipeline (FAISS +
+sentence embeddings, LLM-generated responses grounded in retrieved bank
+policy documents), a fraud risk model with a three-tier risk label, a
+rule-based action layer, and a Streamlit dashboard.
 
-## Skills Used
-- Python | Machine Learning | NLP | RAG | Matplotlib
+## What changed from the original version
 
-## Domain
-Banking & Finance
+The version of this project that existed before had a real gap between what
+it looked like and what it did: the "RAG" was TF-IDF + cosine similarity
+against a 10-entry Python dict (no embeddings, no vector database, no
+document ingestion), there was no actual LLM call anywhere (responses were
+canned text returned verbatim), no sentiment/urgency detection, no suggested-
+action output, no Streamlit interface at all (just a CLI script + a static
+PNG), and the fraud model was trained on 30 hand-written rows and reported a
+misleading "100% accuracy". This version addresses each of those gaps -
+see below for what's real now and what still needs a key from you to run
+end to end.
 
-## Files
-- banking_ai_system.py     → Main pipeline
-- banking_data.csv         → Dataset (30 records)
-- banking_predictions.csv  → Fraud risk output
-- banking_dashboard.png    → Visualization charts
+## Architecture
 
-## How to Run
-pip install pandas scikit-learn matplotlib numpy
-python banking_ai_system.py
+```
+User Query
+  |
+  v
+Intent Classification (regex-based) + Sentiment Analysis (VADER)
+  |
+  v
+Policy Retriever (sentence-transformers embeddings + FAISS)
+  |
+  v
+LLM Response Generation (OpenAI-compatible client, grounded in retrieved policy text)
+  |
+  v
+Fraud Model (Gradient Boosting) -> Risk Tier (High / Medium / Low)
+  |
+  v
+Action Layer (rule-based: block card / escalate / request documents / respond)
+```
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Edit `.env` and add an LLM key. The default `.env.example` points at Google
+Gemini's free-tier OpenAI-compatible endpoint - get a free key (no credit
+card needed) at https://aistudio.google.com/apikey and paste it in as
+`LLM_API_KEY`. To use real OpenAI instead, clear `LLM_BASE_URL` and set
+`LLM_MODEL` to an OpenAI model id (e.g. `gpt-4o-mini`).
+
+**Without a key**, everything still runs - intent classification, sentiment,
+fraud scoring, and retrieval all work with zero external dependencies. Only
+the final "LLM generates a response" step degrades: it falls back to
+showing the raw retrieved policy passage instead of a generated one, and
+says so explicitly rather than pretending otherwise.
+
+## Running it
+
+```bash
+python banking_ai_system.py     # generates data (first run only), trains
+                                 # the fraud model, builds the FAISS index,
+                                 # runs 4 demo queries, saves the dashboard
+                                 # PNG, loads db/banking.db
+streamlit run app.py             # interactive query + ticket history UI
+```
+
+Each step is also runnable on its own if you want to regenerate just one
+part:
+```bash
+python src/generate_data.py   # data/banking_data.csv (2,000 synthetic tickets)
+python src/fraud_model.py     # models/fraud_model.pkl + scaler + encoders
+python src/rag.py             # models/policy_index.bin (FAISS) from policies/*.txt
+python src/load_db.py         # db/banking.db
+```
+
+## Project Structure
+
+```
+├── policies/               12 policy documents (real text files, not a hardcoded dict)
+├── data/banking_data.csv    2,000 synthetic support tickets (generated)
+├── db/schema.sql            normalized customers/tickets schema
+├── models/                  fraud model, encoders, FAISS index (generated, not committed)
+├── src/
+│   ├── config.py            paths, thresholds, loads .env
+│   ├── generate_data.py     synthetic dataset generator
+│   ├── nlp.py                intent classification + sentiment/urgency
+│   ├── rag.py                embeddings + FAISS index + retrieval
+│   ├── llm_client.py         OpenAI-compatible client, response generation
+│   ├── fraud_model.py        fraud classifier + 3-tier risk labeling
+│   ├── action_layer.py       rule-based suggested actions
+│   ├── pipeline.py           BankingAssistant - wires everything together
+│   └── load_db.py            scores all historical tickets into SQLite
+├── app.py                    Streamlit UI
+└── banking_ai_system.py      CLI orchestrator / demo
+```
 
 ## Results
-- Gradient Boosting Accuracy : 100%
-- Fraud signals : Night transactions, International location, Hour
-- RAG KB articles : 10
+
+**Intent classification**: 87.5% accuracy against the dataset's own category
+labels - within the spec's 85-95% target range. Most misclassifications are
+genuine ambiguity (e.g. "UPI payment failed" plausibly fitting either Fund
+Transfer or Transaction Declined), not bugs.
+
+**Fraud detection** (2,000 tickets, 4.2% fraud rate, 25% held-out test set):
+
+| Model | Accuracy | AUC |
+|---|---|---|
+| Logistic Regression | 63.4% | 0.719 |
+| Random Forest | 93.2% | 0.786 |
+| **Gradient Boosting (best)** | **94.0%** | **0.800** |
+
+An AUC of 0.80 on a realistically imbalanced, non-deterministic fraud
+signal (night hour, international location, high amount, and the
+customer's own history each nudge the probability without perfectly
+determining the outcome) is a legitimate, checkable result - not the
+misleading 100% the smaller dataset produced before.
+
+**Retrieval**: semantically correct top match for on-topic queries (e.g. a
+home loan question retrieves the home loan policy at 0.70 relevance; a KYC
+question retrieves the KYC policy at 0.55) - see `src/rag.py` if you want to
+re-run this check yourself.
+
+## Demo walkthrough
+
+```
+$ python banking_ai_system.py
+...
+Query      : I see a transaction of Rs 45,000 I didn't make
+Intent     : Fraud Alert  |  Tone: Neutral
+Risk       : Medium  (fraud probability 57.2%)
+Action     : Escalate ticket to a senior support agent for review
+Response   : [retrieved policy text, or an LLM-generated response if LLM_API_KEY is set]
+
+Query      : How do I apply for a home loan
+Intent     : Loan Services  |  Tone: Neutral
+Risk       : Low  (fraud probability 0.1%)
+Action     : Request supporting documents from the customer to proceed
+```
+
+In the Streamlit app: the **Query Assistant** page lets you type a query
+plus optional transaction context (amount, location, hour) and see the
+intent, tone, risk tier, suggested action, and response live. The **Ticket
+History** page browses the 2,000 scored historical tickets from
+`db/banking.db`, filterable by category and risk tier.
+
+## Notes
+
+- `models/` and `db/*.db` are gitignored - they're all regenerable from
+  `data/banking_data.csv` and `policies/*.txt` via the scripts above.
+- `.env` is gitignored - never commit your real API key. `.env.example` is
+  the template with a placeholder.
+- The synthetic dataset generator (`src/generate_data.py`) deliberately
+  decides each transaction's features (night/international/high-amount)
+  *before* deciding whether it's fraud, then lets those features nudge the
+  fraud probability - an earlier version of this generator had it backwards
+  (picking the location based on the already-decided fraud outcome), which
+  made "international location" a perfect - and fake - predictor of fraud.

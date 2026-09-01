@@ -1,0 +1,19 @@
+Topic: KYC Verification
+
+KYC (Know Your Customer) must be refreshed periodically based on account
+risk category:
+- Low risk accounts: every 10 years
+- Medium risk accounts: every 8 years
+- High risk accounts: every 2 years
+
+Documents accepted for KYC: Aadhaar, PAN, passport, voter ID, or driving
+licence as ID proof; any of the above (if it carries a current address) or
+a recent utility bill (within 3 months) as address proof.
+
+If KYC isn't updated by the due date, the account is restricted to
+withdrawal-only mode until documents are submitted - deposits are not
+affected. Re-verification can be completed at any branch, or online via
+NetBanking if the account is already Aadhaar-linked (OTP-based e-KYC,
+subject to the transaction/balance limits that apply to non-fully-KYC'd
+accounts until in-person verification is later completed for full-KYC
+status).

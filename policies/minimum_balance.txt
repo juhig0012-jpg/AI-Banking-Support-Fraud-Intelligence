@@ -1,0 +1,16 @@
+Topic: Minimum Balance Requirement & Penalty
+
+Minimum average monthly balance requirements by account type:
+- Regular savings account: Rs 5,000 (urban), Rs 2,500 (semi-urban), Rs 1,000
+  (rural)
+- Salary account: no minimum balance requirement
+- Senior citizen savings account: Rs 2,500 regardless of branch location
+
+Falling below the minimum incurs a penalty charged quarterly, capped at 6%
+of the shortfall or Rs 500, whichever is lower. The penalty is waived for
+the first quarter after account opening and during any quarter with zero
+transactions (dormant accounts are handled separately).
+
+To avoid penalties going forward, consider switching to a salary account if
+eligible, or setting up a standing instruction to top up the balance
+automatically each month.

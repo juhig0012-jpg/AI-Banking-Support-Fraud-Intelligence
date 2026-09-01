@@ -1,0 +1,13 @@
+Topic: UPI Payment Failed or Amount Debited but Not Received
+
+If a UPI payment fails, first check:
+1. The beneficiary's VPA (UPI ID) was entered correctly.
+2. The beneficiary bank's servers aren't under maintenance (check for a
+   bank-wide outage notice).
+3. Your own daily UPI transaction limit hasn't been exceeded.
+
+If the amount was debited from your account but the beneficiary never
+received it, this is a "failed but debited" case. In almost all cases the
+amount auto-reverses to your account within 24-48 hours without any action
+needed. If it hasn't reversed after 48 hours, raise a complaint with the
+UPI transaction reference number (UTR) through the app or with support.
