@@ -108,6 +108,7 @@ python src/load_db.py         # db/banking.db
 │   ├── action_layer.py       rule-based suggested actions
 │   ├── pipeline.py           BankingAssistant - wires everything together
 │   ├── load_db.py            scores all historical tickets into SQLite
+│   ├── ticket_queries.py     paginated, parameterised ticket-history queries
 │   └── evaluate.py           intent accuracy + retrieval metrics for Results
 ├── tests/                    pytest suite (no network, no embedding model)
 ├── app.py                    Streamlit UI
@@ -122,6 +123,8 @@ comes from `python src/fraud_model.py`.
 
 **Intent classification**: 87.5% accuracy over all 2,000 tickets against the
 dataset's own category labels - within the spec's 85-95% target range.
+The regex rules were written against the same templates that generated these
+tickets, so this is not a held-out score on unseen customer wording.
 Seven categories score 100%; the misses sit in four:
 
 | Category | Accuracy |
@@ -187,19 +190,33 @@ Query      : I see a transaction of Rs 45,000 I didn't make
 Intent     : Fraud Alert  |  Tone: Neutral
 Risk       : Medium  (fraud probability 57.2%)
 Action     : Escalate ticket to a senior support agent for review
-Response   : [retrieved policy text, or an LLM-generated response if LLM_API_KEY is set]
+Past cases : 3 similar (top: Fraud Alert)
+Response   : Topic: UPI Payment Failed or Amount Debited but Not Received
+...
+             (no LLM_API_KEY set - showing retrieved passage, see README)
 
 Query      : How do I apply for a home loan
 Intent     : Loan Services  |  Tone: Neutral
 Risk       : Low  (fraud probability 0.1%)
 Action     : Request supporting documents from the customer to proceed
+Past cases : 3 similar (top: Loan Services)
+Response   : Topic: Home Loan Application
+...
 ```
+
+That run had no `LLM_API_KEY`, so each response is the top retrieved policy
+passage; with a key it is an LLM-generated reply grounded in the policies and
+past cases.
 
 In the Streamlit app: the **Query Assistant** page lets you type a query
 plus optional transaction context (amount, location, hour) and see the
-intent, tone, risk tier, suggested action, and response live. The **Ticket
-History** page browses the 2,000 scored historical tickets from
-`db/banking.db`, filterable by category and risk tier.
+intent, tone, risk tier, suggested action, and response live. Expanders show
+the retrieved policy sources and the **Similar past cases** (past tickets with
+their resolutions). If the LLM call fails, a warning shows the error and the
+response falls back to the retrieved policy passage. The **Ticket History**
+page browses the 2,000 scored historical tickets from `db/banking.db`,
+filterable by category and risk tier, 50 per page; the summary metrics and
+category chart follow the filters.
 
 ## Evaluation
 
