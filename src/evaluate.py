@@ -75,7 +75,8 @@ def main():
     print(f"  Hit@2: {hit_at_k(retrieved, expected, 2):.1%}")
     print(f"  Mean top-1 relevance score: {mean_top1:.3f}")
     print(f"\nResponse accuracy (grounding): {hit1:.1%}")
-    print("  Equals retrieval hit@1: responses use only retrieved policy text, led by the top-ranked policy.")
+    print("  Equals retrieval hit@1, not a grading of generated text: responses are grounded in the retrieved")
+    print("  policies (top-ranked first), plus similar past tickets, with policy authoritative.")
 
     misses = [(q, exp, docs[0]) for (q, exp), docs in zip(EVAL_QUESTIONS, results) if docs[0]["source"] != exp]
     if misses:

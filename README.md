@@ -171,10 +171,12 @@ question about reactivating a card reported missing pulls the fraud policy.
 The script prints each miss with its score.
 
 **Response accuracy (grounding)**: 83.3%. This is retrieval hit@1, not a
-separate grading of generated text: responses use only retrieved policy
-text, led by the top-ranked policy. The no-key fallback shows that policy
-verbatim. With a key, the LLM gets the top 2 policies, so hit@2 (87.5%) is
-how often the right policy is somewhere in its context.
+separate grading of generated text. Responses are grounded in the
+retrieved policies, top-ranked first, plus the 3 most similar past tickets
+and their resolutions, with policy authoritative where they conflict. The
+no-key fallback shows the top-ranked policy verbatim. With a key, the LLM
+gets the top 2 policies and the past tickets, so hit@2 (87.5%) is how often
+the right policy is somewhere in its context.
 
 ## Demo walkthrough
 
