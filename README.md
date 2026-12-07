@@ -27,10 +27,11 @@ User Query
 Intent Classification (regex-based) + Sentiment Analysis (VADER)
   |
   v
-Policy Retriever (sentence-transformers embeddings + FAISS)
+Policy Retriever + Past-Ticket Retriever (sentence-transformers embeddings + FAISS)
   |
   v
-LLM Response Generation (OpenAI-compatible client, grounded in retrieved policy text)
+LLM Response Generation (OpenAI-compatible client, grounded in retrieved policy
+                         text and the 3 most similar past tickets' resolutions)
   |
   v
 Fraud Model (Gradient Boosting) -> Risk Tier (High / Medium / Low)
@@ -56,13 +57,16 @@ card needed) at https://aistudio.google.com/apikey and paste it in as
 fraud scoring, and retrieval all work with zero external dependencies. Only
 the final "LLM generates a response" step degrades: it falls back to
 showing the raw retrieved policy passage instead of a generated one, and
-says so explicitly rather than pretending otherwise.
+says so explicitly rather than pretending otherwise. The same fallback
+applies if a configured key fails at call time (bad key, rate limit,
+network error): the query still returns, with the error message attached.
 
 ## Running it
 
 ```bash
 python banking_ai_system.py     # generates data (first run only), trains
-                                 # the fraud model, builds the FAISS index,
+                                 # the fraud model, builds the policy and
+                                 # past-ticket FAISS indexes,
                                  # runs 4 demo queries, saves the dashboard
                                  # PNG, loads db/banking.db
 streamlit run app.py             # interactive query + ticket history UI
@@ -73,7 +77,8 @@ part:
 ```bash
 python src/generate_data.py   # data/banking_data.csv (2,000 synthetic tickets)
 python src/fraud_model.py     # models/fraud_model.pkl + scaler + encoders
-python src/rag.py             # models/policy_index.bin (FAISS) from policies/*.txt
+python src/rag.py             # models/policy_index.bin from policies/*.txt and
+                              # models/ticket_index.bin from the historical tickets
 python src/load_db.py         # db/banking.db
 ```
 

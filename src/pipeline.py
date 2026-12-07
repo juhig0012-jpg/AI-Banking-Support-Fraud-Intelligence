@@ -4,6 +4,7 @@ Retriever -> RAG -> Outputs".
 """
 
 import joblib
+import openai
 import pandas as pd
 
 from config import BANKING_DATA_CSV, FRAUD_FEATURES, FRAUD_MODEL_FILE, LOCATION_ENCODER_FILE, SCALER_FILE
@@ -11,7 +12,7 @@ from action_layer import suggest_action
 from fraud_model import risk_tier
 from llm_client import generate_response
 from nlp import analyze_sentiment, classify_intent, is_urgent
-from rag import PolicyRetriever
+from rag import PolicyRetriever, TicketRetriever
 
 _history = None  # lazily-loaded customer history, shared across calls
 
@@ -31,8 +32,24 @@ def _customer_fraud_history_rate(customer_id):
     return history.get(customer_id, history["__population_avg__"])
 
 
+def generate_with_fallback(query, intent, sentiment_label, policy_docs, similar_cases,
+                           generate=generate_response):
+    """Returns (response, generation_mode, error_message). Any LLM failure
+    falls back to the best retrieved policy passage instead of crashing."""
+    try:
+        return generate(query, intent, sentiment_label, policy_docs, similar_cases), "llm", None
+    except RuntimeError as exc:
+        # no LLM_API_KEY configured yet
+        error, mode = str(exc), "retrieval_only"
+    except openai.APIError as exc:
+        # bad key, rate limit, network or provider outage
+        error, mode = str(exc), "llm_error"
+    response = policy_docs[0]["text"] if policy_docs else error
+    return response, mode, error
+
+
 class BankingAssistant:
-    """Loads the fraud model and policy retriever once, then answers
+    """Loads the fraud model and both retrievers once, then answers
     queries - same "expensive setup once, cheap calls after" shape as the
     other projects' search engines, and for the same reason: this is meant
     to back an interactive app, not be reloaded from disk on every query."""
@@ -44,6 +61,7 @@ class BankingAssistant:
         self.location_encoder = encoders["location"]
         self.txn_encoder = encoders["txn_type"]
         self.retriever = PolicyRetriever()
+        self.ticket_retriever = TicketRetriever()
 
     def _fraud_probability(self, customer_id, amount, location, hour, transaction_type):
         is_night = 1 if (hour < 6 or hour > 22) else 0
@@ -82,16 +100,11 @@ class BankingAssistant:
         action = suggest_action(intent, risk, urgent)
 
         retrieved = self.retriever.retrieve(query, top_k=2)
+        similar_cases = self.ticket_retriever.retrieve(query, top_k=3)
 
-        try:
-            response = generate_response(query, intent, sentiment_label, retrieved)
-            generation_mode = "llm"
-        except RuntimeError as exc:
-            # no LLM_API_KEY configured yet - fall back to the best retrieved
-            # passage rather than crashing the whole query. Still real
-            # retrieval, just missing the generation step on top of it.
-            response = retrieved[0]["text"] if retrieved else str(exc)
-            generation_mode = "retrieval_only"
+        response, generation_mode, generation_error = generate_with_fallback(
+            query, intent, sentiment_label, retrieved, similar_cases,
+        )
 
         return {
             "query": query,
@@ -104,6 +117,8 @@ class BankingAssistant:
             "suggested_action": action,
             "response": response,
             "generation_mode": generation_mode,
+            "generation_error": generation_error,
             "retrieved_sources": [d["title"] for d in retrieved],
             "retrieved_docs": retrieved,
+            "similar_cases": similar_cases,
         }

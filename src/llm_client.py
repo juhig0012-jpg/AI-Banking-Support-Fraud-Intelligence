@@ -19,7 +19,9 @@ SYSTEM_PROMPT = (
     "figures, timelines, or rules that aren't in it. Keep the response to "
     "2-4 sentences, direct and reassuring, no preamble like 'Based on the "
     "policy...'. If the customer's tone suggests urgency, acknowledge that "
-    "briefly before the practical steps."
+    "briefly before the practical steps. The similar past cases show how "
+    "comparable tickets were resolved; use them as precedent, but if they "
+    "conflict with the policy information, the policy is authoritative."
 )
 
 
@@ -39,14 +41,22 @@ def get_client():
     return _client
 
 
-def generate_response(query, intent, sentiment_label, retrieved_docs):
-    context = "\n\n".join(f"[{d['title']}]\n{d['text']}" for d in retrieved_docs)
-    user_prompt = (
+def build_user_prompt(query, intent, sentiment_label, policy_docs, similar_cases):
+    policy_context = "\n\n".join(f"[{d['title']}]\n{d['text']}" for d in policy_docs)
+    case_context = "\n\n".join(
+        f"[{c['category']}] {c['query']}\nResolution: {c['resolution']}" for c in similar_cases
+    ) or "None found."
+    return (
         f"Customer query: {query}\n"
         f"Detected intent: {intent}\n"
         f"Detected tone: {sentiment_label}\n\n"
-        f"Relevant policy information:\n{context}"
+        f"Relevant policy information:\n{policy_context}\n\n"
+        f"Similar past cases:\n{case_context}"
     )
+
+
+def generate_response(query, intent, sentiment_label, policy_docs, similar_cases):
+    user_prompt = build_user_prompt(query, intent, sentiment_label, policy_docs, similar_cases)
 
     client = get_client()
     model = os.getenv("LLM_MODEL", "gpt-4o-mini")

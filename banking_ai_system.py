@@ -62,9 +62,14 @@ def run_demo_queries(assistant):
         print(f"Intent     : {result['intent']}  |  Tone: {result['sentiment']}")
         print(f"Risk       : {result['risk_tier']}  (fraud probability {result['fraud_probability']:.1%})")
         print(f"Action     : {result['suggested_action']}")
+        cases = result["similar_cases"]
+        top = f" (top: {cases[0]['category']})" if cases else ""
+        print(f"Past cases : {len(cases)} similar{top}")
         print(f"Response   : {result['response'][:200]}")
         if result["generation_mode"] == "retrieval_only":
             print("             (no LLM_API_KEY set - showing retrieved passage, see README)")
+        elif result["generation_mode"] == "llm_error":
+            print(f"             (LLM call failed: {result['generation_error']} - showing retrieved passage)")
 
 
 def save_dashboard(df):
