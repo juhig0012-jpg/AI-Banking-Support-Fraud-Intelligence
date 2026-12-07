@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS tickets (
     customer_id         TEXT NOT NULL REFERENCES customers(customer_id),
     query                TEXT NOT NULL,
     category             TEXT NOT NULL,
+    resolution           TEXT,
     amount               REAL NOT NULL DEFAULT 0,
     transaction_type     TEXT,
     location             TEXT,

@@ -9,3 +9,4 @@ vaderSentiment
 openai
 python-dotenv
 streamlit
+pytest

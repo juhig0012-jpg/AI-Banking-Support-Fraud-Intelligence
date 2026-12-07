@@ -55,29 +55,26 @@ def build_customers_table(scored):
     return grouped.reset_index()
 
 
-def load_db():
+def load_db(db_path=DB_PATH):
     df = pd.read_csv(BANKING_DATA_CSV)
     scored = score_tickets(df)
     customers = build_customers_table(scored)
 
     tickets_table = scored[[
-        "transaction_id", "customer_id", "query", "category", "amount",
+        "transaction_id", "customer_id", "query", "category", "resolution", "amount",
         "transaction_type", "location", "hour", "is_fraud",
         "fraud_probability", "risk_tier", "sentiment", "suggested_action",
     ]]
 
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(db_path)
     conn.execute("PRAGMA foreign_keys = ON")
     try:
+        # drop rather than clear, so a db built from an older schema picks up
+        # new columns; child before parent, or the FK blocks dropping customers
+        conn.executescript("DROP TABLE IF EXISTS tickets; DROP TABLE IF EXISTS customers;")
         with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
             conn.executescript(f.read())
 
-        # child before parent when clearing, parent before child when
-        # inserting - same reasoning as rapido-insights' load_db.py: a
-        # rerun would otherwise try to clear customers while tickets still
-        # reference them
-        conn.execute("DELETE FROM tickets")
-        conn.execute("DELETE FROM customers")
         customers.to_sql("customers", conn, if_exists="append", index=False)
         tickets_table.to_sql("tickets", conn, if_exists="append", index=False)
         conn.commit()
@@ -88,7 +85,7 @@ def load_db():
     finally:
         conn.close()
 
-    print(f"Loaded {len(customers):,} customers and {len(tickets_table):,} tickets into {DB_PATH}")
+    print(f"Loaded {len(customers):,} customers and {len(tickets_table):,} tickets into {db_path}")
 
 
 if __name__ == "__main__":

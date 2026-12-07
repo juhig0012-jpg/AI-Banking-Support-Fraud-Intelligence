@@ -24,7 +24,10 @@ N_CUSTOMERS = 300
 N_TICKETS = 2000
 
 INTERNATIONAL_LOCATIONS = ["London", "Dubai", "Singapore", "New York", "Nigeria", "Russia", "USA"]
-DOMESTIC_LOCATIONS = list(DOMESTIC_CITIES)
+# fixed order: list(DOMESTIC_CITIES) follows set hash order, which changes per
+# process; this is the order the committed banking_data.csv was generated with
+DOMESTIC_LOCATIONS = ["Mumbai", "Ahmedabad", "Delhi", "Hyderabad", "Pune", "Bangalore", "Chennai", "Kolkata"]
+assert set(DOMESTIC_LOCATIONS) == DOMESTIC_CITIES
 
 TXN_TYPES = ["transfer", "inquiry", "debit", "upi", "neft", "atm_withdrawal", "card_payment"]
 
@@ -97,6 +100,30 @@ QUERY_TEMPLATES = {
 # status" query being fraud makes no sense, so don't force every category
 # to have a chance of it
 FRAUD_ELIGIBLE_CATEGORIES = {"Fraud Alert", "Transaction Declined", "Fund Transfer"}
+
+# how a ticket of each category was closed out - gives past tickets something
+# worth retrieving as a "similar case", not just the query text
+RESOLUTIONS = {
+    "Account Inquiry": "Balance reconciled after pending transactions settled; customer shown the updated ledger.",
+    "General Inquiry": "Walked the customer through mini statement and statement download in net banking.",
+    "Fraud Alert": "Transaction reviewed and found genuine after customer verification; card kept active.",
+    "Loan Services": "Shared the document checklist and application link; application tracked by loan desk.",
+    "Transaction Declined": "Decline traced to a daily limit or merchant issue; limit reset and customer advised to retry.",
+    "Card Management": "Card blocked on request and a replacement dispatched to the registered address.",
+    "Investment Query": "Shared current FD/RD rates and premature withdrawal terms; booking done through net banking.",
+    "NetBanking Support": "Login reset through the forgot password flow after OTP to the registered mobile.",
+    "Fund Transfer": "Transfer traced with the beneficiary bank; amount credited or auto-reversed within the TAT.",
+    "KYC Verification": "KYC documents collected and verified; account restrictions lifted.",
+    "Refund/Dispute": "Dispute raised with the merchant; refund credited after chargeback review.",
+}
+FRAUD_RESOLUTION = (
+    "Card blocked, transaction disputed and escalated to the fraud team; "
+    "provisional credit issued within 10 working days."
+)
+
+
+def resolution_for(category, is_fraud):
+    return FRAUD_RESOLUTION if is_fraud else RESOLUTIONS[category]
 
 
 def _make_customers(rng):
@@ -182,6 +209,8 @@ def generate_tickets(rng, customers):
             "hour": hour,
             "is_fraud": is_fraud,
             "category": category,
+            # derived from values above, no rng draw, so existing columns stay identical
+            "resolution": resolution_for(category, is_fraud),
         })
 
     return pd.DataFrame(rows)
