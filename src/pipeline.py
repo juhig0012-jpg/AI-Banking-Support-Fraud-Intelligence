@@ -10,7 +10,7 @@ import pandas as pd
 from config import BANKING_DATA_CSV, FRAUD_FEATURES, FRAUD_MODEL_FILE, LOCATION_ENCODER_FILE, SCALER_FILE
 from action_layer import suggest_action
 from fraud_model import risk_tier
-from llm_client import generate_response
+from llm_client import LLMNotConfiguredError, LLMResponseError, generate_response
 from nlp import analyze_sentiment, classify_intent, is_urgent
 from rag import PolicyRetriever, TicketRetriever
 
@@ -38,11 +38,10 @@ def generate_with_fallback(query, intent, sentiment_label, policy_docs, similar_
     falls back to the best retrieved policy passage instead of crashing."""
     try:
         return generate(query, intent, sentiment_label, policy_docs, similar_cases), "llm", None
-    except RuntimeError as exc:
-        # no LLM_API_KEY configured yet
+    except LLMNotConfiguredError as exc:
         error, mode = str(exc), "retrieval_only"
-    except openai.APIError as exc:
-        # bad key, rate limit, network or provider outage
+    except (openai.APIError, LLMResponseError) as exc:
+        # bad key, rate limit, network, provider outage, or an empty reply
         error, mode = str(exc), "llm_error"
     response = policy_docs[0]["text"] if policy_docs else error
     return response, mode, error

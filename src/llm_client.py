@@ -13,6 +13,15 @@ from openai import OpenAI
 
 _client = None
 
+
+class LLMNotConfiguredError(RuntimeError):
+    """LLM_API_KEY is unset, so generation is skipped entirely."""
+
+
+class LLMResponseError(Exception):
+    """The provider answered, but with no usable text."""
+
+
 SYSTEM_PROMPT = (
     "You are a banking support assistant. Answer the customer's question "
     "using ONLY the policy information provided below - don't invent "
@@ -30,7 +39,7 @@ def get_client():
     if _client is None:
         api_key = os.getenv("LLM_API_KEY")
         if not api_key:
-            raise RuntimeError(
+            raise LLMNotConfiguredError(
                 "LLM_API_KEY is not set. Copy .env.example to .env and add a key - "
                 "a free Gemini key from https://aistudio.google.com/apikey works "
                 "with the default LLM_BASE_URL, or clear LLM_BASE_URL to use real "
@@ -68,4 +77,8 @@ def generate_response(query, intent, sentiment_label, policy_docs, similar_cases
         ],
         temperature=0.3,
     )
-    return response.choices[0].message.content.strip()
+    # Safety blocks and tool-call-only replies come back with no text.
+    content = response.choices[0].message.content if response.choices else None
+    if not content or not content.strip():
+        raise LLMResponseError(f"LLM ({model}) returned an empty reply")
+    return content.strip()
