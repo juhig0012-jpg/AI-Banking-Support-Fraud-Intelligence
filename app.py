@@ -49,17 +49,18 @@ if page == "Query Assistant":
     with col1:
         query = st.text_area(
             "What did the customer say?",
-            "I see a transaction of Rs 10,000 I didn't make",
+            "Someone used my card without my permission",
             height=100,
         )
     with col2:
-        customer_id = st.text_input("Customer ID (optional)", "C0001")
-        amount = st.number_input("Transaction amount", 0.0, 500000.0, 10000.0, step=500.0)
-        location = st.text_input("Location", "Delhi")
-        hour = st.slider("Hour of day", 0, 23, 14)
+        customer_id = st.text_input("Customer ID (optional)", "C0109")
+        amount = st.number_input("Transaction amount", 0.0, 500000.0, 85000.0, step=500.0)
+        location = st.text_input("Location", "Nigeria")
+        hour = st.slider("Hour of day", 0, 23, 2)
         transaction_type = st.selectbox(
             "Transaction type",
             ["transfer", "inquiry", "debit", "upi", "neft", "atm_withdrawal", "card_payment"],
+            index=6,
         )
 
     if st.button("Run Query", type="primary"):

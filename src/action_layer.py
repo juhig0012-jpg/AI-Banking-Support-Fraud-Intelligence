@@ -22,6 +22,10 @@ def suggest_action(intent, risk_tier, is_urgent):
     # Low risk
     if intent in DOCUMENT_INTENTS:
         return "Request supporting documents from the customer to proceed"
+    # a fraud report is urgent whatever its tone, so the frustration message
+    # below would misdescribe a calmly worded one
+    if intent == "Fraud Alert":
+        return "Respond promptly, verify the transaction with the customer and monitor the account"
     if is_urgent:
         return "Respond promptly with standard guidance - customer is frustrated"
     return "Respond with standard guidance, no escalation needed"
