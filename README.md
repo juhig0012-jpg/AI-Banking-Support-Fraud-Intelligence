@@ -5,6 +5,15 @@ sentence embeddings, LLM-generated responses grounded in retrieved bank
 policy documents), a fraud risk model with a three-tier risk label, a
 rule-based action layer, and a Streamlit dashboard.
 
+## Objectives
+
+- **Automate customer support responses** - answer common banking queries
+  from the bank's own policy documents and similar past tickets.
+- **Detect potentially fraudulent transactions** - score each transaction
+  and label it High, Medium or Low risk.
+- **Assist support agents with intelligent insights** - surface intent, tone,
+  urgency, similar past cases and a suggested next action for every query.
+
 ## What changed from the original version
 
 The version of this project that existed before had a real gap between what
@@ -98,17 +107,39 @@ python src/load_db.py         # db/banking.db
 │   ├── fraud_model.py        fraud classifier + 3-tier risk labeling
 │   ├── action_layer.py       rule-based suggested actions
 │   ├── pipeline.py           BankingAssistant - wires everything together
-│   └── load_db.py            scores all historical tickets into SQLite
+│   ├── load_db.py            scores all historical tickets into SQLite
+│   └── evaluate.py           intent accuracy + retrieval metrics for Results
+├── tests/                    pytest suite (no network, no embedding model)
 ├── app.py                    Streamlit UI
 └── banking_ai_system.py      CLI orchestrator / demo
 ```
 
 ## Results
 
-**Intent classification**: 87.5% accuracy against the dataset's own category
-labels - within the spec's 85-95% target range. Most misclassifications are
-genuine ambiguity (e.g. "UPI payment failed" plausibly fitting either Fund
-Transfer or Transaction Declined), not bugs.
+All numbers in this section except the fraud table come from
+`python src/evaluate.py` (see [Evaluation](#evaluation)); the fraud table
+comes from `python src/fraud_model.py`.
+
+**Intent classification**: 87.5% accuracy over all 2,000 tickets against the
+dataset's own category labels - within the spec's 85-95% target range.
+Seven categories score 100%; the misses sit in four:
+
+| Category | Accuracy |
+|---|---|
+| Account Inquiry | 72.0% |
+| Card Management | 65.8% |
+| Fraud Alert | 59.1% |
+| Fund Transfer | 70.4% |
+
+Each of those comes from a few phrasings the regex rules don't cover or
+route elsewhere: "UPI payment failed but amount was debited" matches the
+Transaction Declined rule before the Fund Transfer one, "How do I request a
+new card" falls through to General Inquiry, and fraud tickets with no fraud
+keyword ("Sudden purchase from foreign website", "Large transfer to unknown
+account overseas") land in General Inquiry or Fund Transfer. Fraud Alert is
+the weakest category at 59.1%. The fraud model scores every ticket
+regardless of intent, so a misread intent doesn't skip fraud scoring, but it
+can lose the automatic urgent flag and change the suggested action.
 
 **Fraud detection** (2,000 tickets, 4.2% fraud rate, 25% held-out test set):
 
@@ -124,10 +155,26 @@ customer's own history each nudge the probability without perfectly
 determining the outcome) is a legitimate, checkable result - not the
 misleading 100% the smaller dataset produced before.
 
-**Retrieval**: semantically correct top match for on-topic queries (e.g. a
-home loan question retrieves the home loan policy at 0.70 relevance; a KYC
-question retrieves the KYC policy at 0.55) - see `src/rag.py` if you want to
-re-run this check yourself.
+**Retrieval relevance** (24 paraphrased customer questions, 2 per policy,
+each labelled with the policy file that should answer it):
+
+| Metric | Value |
+|---|---|
+| Hit@1 (right policy ranked first) | 83.3% |
+| Hit@2 (right policy in the top 2) | 87.5% |
+| Mean top-1 relevance score (cosine) | 0.479 |
+
+4 of the 24 questions miss at rank 1. Three of them pull the UPI policy
+instead of the right one (a "someone is spending my money" fraud question, a
+withdraw-only KYC question, and an IFSC bank transfer question), and a
+question about reactivating a card reported missing pulls the fraud policy.
+The script prints each miss with its score.
+
+**Response accuracy (grounding)**: 83.3%. This is retrieval hit@1, not a
+separate grading of generated text: responses use only retrieved policy
+text, led by the top-ranked policy. The no-key fallback shows that policy
+verbatim. With a key, the LLM gets the top 2 policies, so hit@2 (87.5%) is
+how often the right policy is somewhere in its context.
 
 ## Demo walkthrough
 
@@ -151,6 +198,27 @@ plus optional transaction context (amount, location, hour) and see the
 intent, tone, risk tier, suggested action, and response live. The **Ticket
 History** page browses the 2,000 scored historical tickets from
 `db/banking.db`, filterable by category and risk tier.
+
+## Evaluation
+
+```bash
+python src/evaluate.py
+```
+
+Needs `data/banking_data.csv` and the policy index (`python src/rag.py`). It
+prints overall and per-category intent accuracy, retrieval hit@1, hit@2 and
+mean top-1 relevance over the labelled questions in `EVAL_QUESTIONS`, the
+response accuracy (grounding) figure, and every question whose top policy
+was wrong. The Results section above quotes this output.
+
+## Testing
+
+```bash
+python -m pytest tests
+```
+
+The tests make no network calls and load no embedding model, so they run
+without an API key or downloaded weights.
 
 ## Notes
 
