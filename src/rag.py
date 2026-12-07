@@ -135,19 +135,24 @@ class TicketRetriever:
         self.model = get_embedding_model()
 
     def retrieve(self, query, top_k=3):
-        # Generated tickets reuse a small pool of query templates, so the raw
-        # top hits are mostly the same text - over-fetch, then dedupe.
+        # Generated tickets reuse a small pool of query templates (one repeats 74x),
+        # so keep widening the search until dedupe leaves top_k distinct queries.
         query_vec = self.model.encode([query], convert_to_numpy=True, normalize_embeddings=True).astype("float32")
-        scores, indices = self.index.search(query_vec, top_k * 20)
+        width = min(top_k * 20, self.index.ntotal)
+        while True:
+            scores, indices = self.index.search(query_vec, width)
 
-        hits = []
-        for score, idx in zip(scores[0], indices[0]):
-            if idx == -1:
-                continue
-            record = dict(self.records[idx])
-            record["relevance_score"] = float(score)
-            hits.append(record)
-        return dedupe_by_query(hits, top_k)
+            hits = []
+            for score, idx in zip(scores[0], indices[0]):
+                if idx == -1:
+                    continue
+                record = dict(self.records[idx])
+                record["relevance_score"] = float(score)
+                hits.append(record)
+            unique = dedupe_by_query(hits, top_k)
+            if len(unique) >= top_k or width >= self.index.ntotal:
+                return unique
+            width = min(width * 2, self.index.ntotal)
 
 
 if __name__ == "__main__":
