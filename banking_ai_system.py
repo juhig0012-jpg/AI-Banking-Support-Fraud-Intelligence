@@ -15,12 +15,12 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
-from config import BANKING_DATA_CSV, FRAUD_MODEL_FILE, POLICY_INDEX_FILE  # noqa: E402
+from config import BANKING_DATA_CSV, FRAUD_MODEL_FILE, POLICY_INDEX_FILE, TICKET_INDEX_FILE  # noqa: E402
 from fraud_model import train  # noqa: E402
 from generate_data import main as generate_data  # noqa: E402
 from load_db import load_db  # noqa: E402
 from pipeline import BankingAssistant  # noqa: E402
-from rag import build_policy_index  # noqa: E402
+from rag import build_policy_index, build_ticket_index  # noqa: E402
 
 DEMO_QUERIES = [
     ("I see a transaction of Rs 45,000 I didn't make", "C0007", 45000, "London", 3, "debit"),
@@ -43,6 +43,11 @@ def ensure_pipeline_ready():
     if not POLICY_INDEX_FILE.exists():
         print("\nNo policy index found - building...")
         build_policy_index()
+
+    if not TICKET_INDEX_FILE.exists():
+        print("
+No ticket index found - building...")
+        build_ticket_index()
 
 
 def run_demo_queries(assistant):

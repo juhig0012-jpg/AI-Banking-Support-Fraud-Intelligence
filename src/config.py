@@ -17,6 +17,8 @@ LOCATION_ENCODER_FILE = MODELS_DIR / "location_encoder.pkl"
 POLICY_EMBEDDINGS_FILE = MODELS_DIR / "policy_embeddings.npy"
 POLICY_INDEX_FILE = MODELS_DIR / "policy_index.bin"
 POLICY_CHUNKS_FILE = MODELS_DIR / "policy_chunks.pkl"
+TICKET_INDEX_FILE = MODELS_DIR / "ticket_index.bin"
+TICKET_RECORDS_FILE = MODELS_DIR / "ticket_records.pkl"
 
 DB_DIR = BASE_DIR / "db"
 DB_PATH = DB_DIR / "banking.db"
