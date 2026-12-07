@@ -7,17 +7,18 @@ Needs the fraud model, policy index, and (for the database browser tab)
 db/banking.db to already exist - run the src/ pipeline first, see README.md.
 """
 
+import math
 import sqlite3
 import sys
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from config import DB_PATH  # noqa: E402
 from pipeline import BankingAssistant  # noqa: E402
+from ticket_queries import PAGE_SIZE, fetch_page, fetch_summary  # noqa: E402
 
 st.set_page_config(page_title="Banking Support & Fraud Intelligence", layout="wide")
 
@@ -27,16 +28,6 @@ RISK_COLORS = {"High": "🔴", "Medium": "🟠", "Low": "🟢"}
 @st.cache_resource
 def load_assistant():
     return BankingAssistant()
-
-
-@st.cache_data
-def load_tickets():
-    if not DB_PATH.exists():
-        return pd.DataFrame()
-    conn = sqlite3.connect(DB_PATH)
-    df = pd.read_sql("SELECT * FROM tickets", conn)
-    conn.close()
-    return df
 
 
 try:
@@ -92,6 +83,11 @@ if page == "Query Assistant":
                 "instead of an LLM-generated response. Add a key to .env to enable generation "
                 "(see README)."
             )
+        elif result["generation_mode"] == "llm_error":
+            st.warning(
+                "LLM call failed, showing the retrieved policy passage instead: "
+                f"{result['generation_error']}"
+            )
 
         st.subheader("Suggested Action")
         st.info(result["suggested_action"])
@@ -101,29 +97,52 @@ if page == "Query Assistant":
                 st.markdown(f"**{doc['title']}** (relevance {doc['relevance_score']:.3f})")
                 st.text(doc["text"])
 
+        with st.expander("Similar past cases"):
+            if not result["similar_cases"]:
+                st.write("No similar past tickets found.")
+            for case in result["similar_cases"]:
+                st.markdown(
+                    f"**{case['query']}** - {case['category']} "
+                    f"(relevance {case['relevance_score']:.3f})"
+                )
+                st.text(f"Resolution: {case['resolution']}")
+
 elif page == "Ticket History":
     st.subheader("Historical Tickets")
-    tickets = load_tickets()
 
-    if tickets.empty:
+    if not DB_PATH.exists():
         st.info("No data yet - run `python src/load_db.py` first.")
-    else:
+        st.stop()
+
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        categories = [r[0] for r in conn.execute("SELECT DISTINCT category FROM tickets ORDER BY category")]
+        risk_tiers = [r[0] for r in conn.execute(
+            "SELECT DISTINCT risk_tier FROM tickets WHERE risk_tier IS NOT NULL ORDER BY risk_tier"
+        )]
+
         col1, col2 = st.columns(2)
         with col1:
-            category_filter = st.multiselect("Category", sorted(tickets["category"].unique()))
+            category_filter = st.multiselect("Category", categories)
         with col2:
-            risk_filter = st.multiselect("Risk tier", sorted(tickets["risk_tier"].unique()))
+            risk_filter = st.multiselect("Risk tier", risk_tiers)
 
-        filtered = tickets
-        if category_filter:
-            filtered = filtered[filtered["category"].isin(category_filter)]
-        if risk_filter:
-            filtered = filtered[filtered["risk_tier"].isin(risk_filter)]
-
+        summary = fetch_summary(conn, category_filter, risk_filter)
         m1, m2, m3 = st.columns(3)
-        m1.metric("Tickets", f"{len(filtered):,}")
-        m2.metric("Fraud Rate", f"{filtered['is_fraud'].mean() * 100:.1f}%" if len(filtered) else "n/a")
-        m3.metric("High Risk", f"{(filtered['risk_tier'] == 'High').sum():,}")
+        m1.metric("Tickets", f"{summary['tickets']:,}")
+        m2.metric("Fraud Rate", f"{summary['fraud_rate'] * 100:.1f}%" if summary["tickets"] else "n/a")
+        m3.metric("High Risk", f"{summary['high_risk']:,}")
+        st.bar_chart(summary["by_category"])
 
-        st.bar_chart(filtered["category"].value_counts())
-        st.dataframe(filtered.head(200), use_container_width=True)
+        n_pages = max(1, math.ceil(summary["tickets"] / PAGE_SIZE))
+        # keyed on the filters so a narrower filter starts back at page 1
+        page_no = st.number_input("Page", 1, n_pages, key=f"page-{category_filter}-{risk_filter}")
+        rows, total = fetch_page(conn, category_filter, risk_filter, page=int(page_no))
+        if total:
+            first = (int(page_no) - 1) * PAGE_SIZE + 1
+            st.caption(f"Showing {first}-{first + len(rows) - 1} of {total:,}")
+        st.dataframe(rows, use_container_width=True)
+    except sqlite3.Error as exc:
+        st.error(f"Could not read the ticket database: {exc}")
+    finally:
+        conn.close()
