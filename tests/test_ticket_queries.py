@@ -57,3 +57,11 @@ def test_summary_uses_filters(conn):
     assert summary["fraud_rate"] == pytest.approx(12 / 60)
     assert summary["high_risk"] == 30
     assert summary["by_category"].to_dict() == {"Card Services": 60}
+
+
+def test_missing_column_raises_sqlite_error(conn):
+    # A db built before `resolution` existed; the app only catches sqlite3.Error.
+    conn.execute("ALTER TABLE tickets DROP COLUMN resolution")
+    fetch_summary(conn, [], [])
+    with pytest.raises(sqlite3.Error, match="resolution"):
+        fetch_page(conn, [], [], page=1)

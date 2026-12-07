@@ -3,8 +3,9 @@
 Run with:
     streamlit run app.py
 
-Needs the fraud model, policy index, and (for the database browser tab)
-db/banking.db to already exist - run the src/ pipeline first, see README.md.
+Needs the fraud model, policy index, ticket index (built by `python src/rag.py`),
+and (for the Ticket History page) db/banking.db to already exist - run the src/
+pipeline first, see README.md.
 """
 
 import math
@@ -143,6 +144,9 @@ elif page == "Ticket History":
             st.caption(f"Showing {first}-{first + len(rows) - 1} of {total:,}")
         st.dataframe(rows, use_container_width=True)
     except sqlite3.Error as exc:
-        st.error(f"Could not read the ticket database: {exc}")
+        st.error(
+            f"Could not read the ticket database: {exc}. It may be out of date - rebuild it with "
+            "`python src/load_db.py` (or `python banking_ai_system.py`)."
+        )
     finally:
         conn.close()

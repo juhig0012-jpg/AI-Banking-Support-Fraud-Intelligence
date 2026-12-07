@@ -15,6 +15,12 @@ PAGE_COLUMNS = (
 )
 
 
+def _query_df(conn, sql, params):
+    # Not pd.read_sql: it rewraps sqlite3.Error as pandas DatabaseError, which callers don't catch.
+    cur = conn.execute(sql, params)
+    return pd.DataFrame(cur.fetchall(), columns=[col[0] for col in cur.description])
+
+
 def build_filters(categories, risk_tiers):
     clauses, params = [], []
     if categories:
@@ -33,9 +39,10 @@ def fetch_page(conn, categories, risk_tiers, page, page_size=PAGE_SIZE):
     total = conn.execute(f"SELECT COUNT(*) FROM tickets {where}", params).fetchone()[0]
     n_pages = max(1, math.ceil(total / page_size))
     page = min(max(1, page), n_pages)
-    rows = pd.read_sql(
+    rows = _query_df(
+        conn,
         f"SELECT {PAGE_COLUMNS} FROM tickets {where} ORDER BY transaction_id LIMIT ? OFFSET ?",
-        conn, params=params + [page_size, (page - 1) * page_size],
+        params + [page_size, (page - 1) * page_size],
     )
     return rows, total
 
@@ -47,10 +54,11 @@ def fetch_summary(conn, categories, risk_tiers):
         f"COALESCE(SUM(risk_tier = 'High'), 0) FROM tickets {where}",
         params,
     ).fetchone()
-    by_category = pd.read_sql(
+    by_category = _query_df(
+        conn,
         f"SELECT category, COUNT(*) AS tickets FROM tickets {where} "
         "GROUP BY category ORDER BY tickets DESC",
-        conn, params=params,
+        params,
     ).set_index("category")["tickets"]
     return {"tickets": tickets, "fraud_rate": fraud_rate, "high_risk": high_risk,
             "by_category": by_category}
