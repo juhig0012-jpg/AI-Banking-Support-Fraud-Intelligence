@@ -45,8 +45,7 @@ def ensure_pipeline_ready():
         build_policy_index()
 
     if not TICKET_INDEX_FILE.exists():
-        print("
-No ticket index found - building...")
+        print("\nNo ticket index found - building...")
         build_ticket_index()
 
 
